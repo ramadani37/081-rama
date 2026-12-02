@@ -1,0 +1,589 @@
+
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+void main() {
+  runApp(const ProductApp());
+}
+
+// ===============================
+// MODEL PRODUK
+// ===============================
+
+class Product {
+  final int id;
+  final String title;
+  final String description;
+  final double price;
+  final String thumbnail;
+
+  Product({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.price,
+    required this.thumbnail,
+  });
+
+  factory Product.fromJson(Map<String, dynamic> json) {
+    return Product(
+      id: json['id'],
+      title: json['title'] ?? '',
+      description: json['description'] ?? '',
+      price: (json['price'] as num).toDouble(),
+      thumbnail: json['thumbnail'] ?? '',
+    );
+  }
+}
+
+// ===============================
+// API SERVICE
+// ===============================
+
+class ApiService {
+  static const String baseUrl =
+      'https://dummyjson.com/products';
+
+  // READ
+  static Future<List<Product>> getProducts() async {
+    final response = await http.get(Uri.parse(baseUrl));
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      final List products = data['products'];
+
+      return products
+          .map((item) => Product.fromJson(item))
+          .toList();
+    } else {
+      throw Exception('Gagal mengambil data produk');
+    }
+  }
+
+  // CREATE
+  static Future<Product> addProduct(
+    String title,
+    String description,
+    double price,
+  ) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/add'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'title': title,
+        'description': description,
+        'price': price,
+        'thumbnail': 'https://dummyjson.com/image/400x300',
+      }),
+    );
+
+    if (response.statusCode == 200 ||
+        response.statusCode == 201) {
+      return Product.fromJson(jsonDecode(response.body));
+    } else {
+      throw Exception('Gagal menambahkan produk');
+    }
+  }
+
+  // UPDATE
+  static Future<Product> updateProduct(
+    int id,
+    String title,
+    String description,
+    double price,
+  ) async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/$id'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'title': title,
+        'description': description,
+        'price': price,
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      return Product.fromJson(jsonDecode(response.body));
+    } else {
+      throw Exception('Gagal mengubah produk');
+    }
+  }
+
+  // DELETE
+  static Future<bool> deleteProduct(int id) async {
+    final response = await http.delete(
+      Uri.parse('$baseUrl/$id'),
+    );
+
+    return response.statusCode == 200;
+  }
+}
+
+// ===============================
+// APLIKASI UTAMA
+// ===============================
+
+class ProductApp extends StatelessWidget {
+  const ProductApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Product Manager',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.deepPurple,
+        ),
+        useMaterial3: true,
+      ),
+      home: const ProductPage(),
+    );
+  }
+}
+
+// ===============================
+// HALAMAN PRODUK
+// ===============================
+
+class ProductPage extends StatefulWidget {
+  const ProductPage({super.key});
+
+  @override
+  State<ProductPage> createState() => _ProductPageState();
+}
+
+class _ProductPageState extends State<ProductPage> {
+  List<Product> products = [];
+  bool isLoading = true;
+  String? errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    loadProducts();
+  }
+
+  // READ DATA
+  Future<void> loadProducts() async {
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
+
+    try {
+      final result = await ApiService.getProducts();
+
+      if (!mounted) return;
+
+      setState(() {
+        products = result;
+        isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+        errorMessage = e.toString();
+      });
+    }
+  }
+
+  // FORM TAMBAH DAN EDIT
+  Future<void> showProductForm({Product? product}) async {
+    final isEdit = product != null;
+
+    final titleController =
+        TextEditingController(text: product?.title ?? '');
+
+    final descriptionController =
+        TextEditingController(text: product?.description ?? '');
+
+    final priceController = TextEditingController(
+      text: product?.price.toString() ?? '',
+    );
+
+    final formKey = GlobalKey<FormState>();
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        bool isSaving = false;
+
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: Text(
+                isEdit ? 'Edit Produk' : 'Tambah Produk',
+              ),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextFormField(
+                        controller: titleController,
+                        decoration: const InputDecoration(
+                          labelText: 'Nama Produk',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) =>
+                            value == null || value.trim().isEmpty
+                                ? 'Nama produk wajib diisi'
+                                : null,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: descriptionController,
+                        decoration: const InputDecoration(
+                          labelText: 'Deskripsi',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) =>
+                            value == null || value.trim().isEmpty
+                                ? 'Deskripsi wajib diisi'
+                                : null,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: priceController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Harga',
+                          prefixText: 'Rp ',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) {
+                          final price =
+                              double.tryParse(value ?? '');
+
+                          if (price == null || price <= 0) {
+                            return 'Masukkan harga yang valid';
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSaving
+                      ? null
+                      : () => Navigator.pop(dialogContext, false),
+                  child: const Text('Batal'),
+                ),
+                FilledButton(
+                  onPressed: isSaving
+                      ? null
+                      : () async {
+                          if (!formKey.currentState!.validate()) {
+                            return;
+                          }
+
+                          setDialogState(() => isSaving = true);
+
+                          try {
+                            final title =
+                                titleController.text.trim();
+                            final description =
+                                descriptionController.text.trim();
+                            final price =
+                                double.parse(priceController.text);
+
+                            if (isEdit) {
+                              final updated =
+                                  await ApiService.updateProduct(
+                                product.id,
+                                title,
+                                description,
+                                price,
+                              );
+
+                              if (!mounted) return;
+
+                              setState(() {
+                                final index = products.indexWhere(
+                                  (p) => p.id == product.id,
+                                );
+
+                                if (index != -1) {
+                                  products[index] = updated;
+                                }
+                              });
+                            } else {
+                              final created =
+                                  await ApiService.addProduct(
+                                title,
+                                description,
+                                price,
+                              );
+
+                              if (!mounted) return;
+
+                              setState(() {
+                                products.insert(0, created);
+                              });
+                            }
+
+                            if (dialogContext.mounted) {
+                              Navigator.pop(dialogContext, true);
+                            }
+                          } catch (e) {
+                            setDialogState(() => isSaving = false);
+
+                            if (dialogContext.mounted) {
+                              ScaffoldMessenger.of(dialogContext)
+                                  .showSnackBar(
+                                SnackBar(
+                                  content: Text('Gagal: $e'),
+                                ),
+                              );
+                            }
+                          }
+                        },
+                  child: isSaving
+                      ? const SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : Text(isEdit ? 'Simpan' : 'Tambah'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    titleController.dispose();
+    descriptionController.dispose();
+    priceController.dispose();
+
+    if (result == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isEdit
+                ? 'Produk berhasil diperbarui'
+                : 'Produk berhasil ditambahkan',
+          ),
+        ),
+      );
+    }
+  }
+
+  // DELETE DATA
+  Future<void> deleteProduct(Product product) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus Produk'),
+        content: Text(
+          'Yakin ingin menghapus ${product.title}?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    try {
+      final success =
+          await ApiService.deleteProduct(product.id);
+
+      if (!mounted) return;
+
+      if (success) {
+        setState(() {
+          products.removeWhere((p) => p.id == product.id);
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Produk berhasil dihapus'),
+          ),
+        );
+      } else {
+        throw Exception('Gagal menghapus produk');
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e')),
+      );
+    }
+  }
+
+  // TAMPILAN APLIKASI
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Product Manager',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        centerTitle: true,
+        backgroundColor: Colors.deepPurple,
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            onPressed: loadProducts,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: isLoading
+          ? const Center(
+              child: CircularProgressIndicator(),
+            )
+          : errorMessage != null
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(errorMessage!),
+                      const SizedBox(height: 12),
+                      ElevatedButton(
+                        onPressed: loadProducts,
+                        child: const Text('Coba Lagi'),
+                      ),
+                    ],
+                  ),
+                )
+              : products.isEmpty
+                  ? const Center(
+                      child: Text('Belum ada produk'),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: loadProducts,
+                      child: ListView.builder(
+                        padding: const EdgeInsets.all(12),
+                        itemCount: products.length,
+                        itemBuilder: (context, index) {
+                          final product = products[index];
+
+                          return Card(
+                            margin: const EdgeInsets.only(
+                              bottom: 12,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Row(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius:
+                                        BorderRadius.circular(8),
+                                    child: Image.network(
+                                      product.thumbnail,
+                                      width: 85,
+                                      height: 85,
+                                      fit: BoxFit.cover,
+                                      errorBuilder:
+                                          (context, error, stack) {
+                                        return Container(
+                                          width: 85,
+                                          height: 85,
+                                          color: Colors.grey[300],
+                                          child: const Icon(
+                                            Icons.image,
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          product.title,
+                                          maxLines: 2,
+                                          overflow:
+                                              TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontWeight:
+                                                FontWeight.bold,
+                                            fontSize: 16,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 5),
+                                        Text(
+                                          'Rp ${product.price}',
+                                          style: const TextStyle(
+                                            color: Colors.deepPurple,
+                                            fontWeight:
+                                                FontWeight.bold,
+                                          ),
+                                        ),
+                                        Text(
+                                          product.description,
+                                          maxLines: 2,
+                                          overflow:
+                                              TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  PopupMenuButton<String>(
+                                    onSelected: (value) {
+                                      if (value == 'edit') {
+                                        showProductForm(
+                                          product: product,
+                                        );
+                                      } else if (value == 'delete') {
+                                        deleteProduct(product);
+                                      }
+                                    },
+                                    itemBuilder: (context) => [
+                                      const PopupMenuItem(
+                                        value: 'edit',
+                                        child: Text('Edit'),
+                                      ),
+                                      const PopupMenuItem(
+                                        value: 'delete',
+                                        child: Text('Hapus'),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => showProductForm(),
+        backgroundColor: Colors.deepPurple,
+        foregroundColor: Colors.white,
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+}
+
+
