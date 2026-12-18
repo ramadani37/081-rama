@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profil Mahasiswa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-slate-100 font-sans">
+
+  <!-- Navbar -->
+  <nav class="flex items-center justify-between bg-blue-700 px-6 py-4 text-white">
+    <h1 class="text-xl font-bold">Profil Mahasiswa</h1>
+
+    <div class="flex gap-4 text-sm">
+      <a href="#beranda" class="hover:text-yellow-300">Beranda</a>
+      <a href="#profil" class="hover:text-yellow-300">Profil</a>
+      <a href="#kontak" class="hover:text-yellow-300">Kontak</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section id="beranda"
+    class="flex flex-col items-center gap-4 px-6 py-12 text-center md:flex-row md:justify-center">
+
+    <div>
+      <h2 class="text-3xl font-bold text-slate-800">
+        Selamat Datang
+      </h2>
+
+      <p class="mt-3 text-slate-600">
+        Website profil mahasiswa Program Studi Informatika.
+      </p>
+    </div>
+
+  </section>
+
+  <!-- Cards -->
+  <section id="profil" class="mx-auto max-w-5xl px-6 py-8">
+
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+
+      <div class="rounded-xl bg-white p-6 shadow-md transition hover:-translate-y-1">
+        <h3 class="text-xl font-bold text-blue-700">Biodata</h3>
+        <p class="mt-3 text-slate-600">
+          Nama: Ach. Ramadani
+        </p>
+        <p class="text-slate-600">
+          NIM: 2024520081
+        </p>
+      </div>
+
+      <div class="rounded-xl bg-white p-6 shadow-md transition hover:-translate-y-1">
+        <h3 class="text-xl font-bold text-blue-700">Jadwal Kuliah</h3>
+        <p class="mt-3 text-slate-600">
+          Program Studi Informatika.
+        </p>
+        <p class="text-slate-600">
+          Universitas Madura.
+        </p>
+      </div>
+
+      <div class="rounded-xl bg-white p-6 shadow-md transition hover:-translate-y-1">
+        <h3 class="text-xl font-bold text-blue-700">Kegiatan</h3>
+        <p class="mt-3 text-slate-600">
+          Belajar pemrograman web dan mobile.
+        </p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer id="kontak" class="mt-10 bg-blue-700 px-6 py-5 text-center text-white">
+    <p>© 2026 Ach. Ramadani - Informatika</p>
+  </footer>
+
+</body>
+</html>
+| Class | Fungsi |
+| `flex` | Mengatur elemen secara fleksibel |
+| `grid` | Membuat susunan berbentuk grid |
+| `grid-cols-1` | Membuat satu kolom |
+| `md:grid-cols-3` | Membuat tiga kolom pada layar lebih lebar |
+| `gap-5` | Memberikan jarak antar elemen |
+| `px-6` | Memberikan jarak bagian kiri dan kanan |
+| `py-4` | Memberikan jarak bagian atas dan bawah |
+| `rounded-xl` | Membuat sudut elemen membulat |
+| `shadow-md` | Memberikan efek bayangan |
+| `hover:-translate-y-1` | Mengangkat elemen sedikit ketika kursor diarahkan ke kartu |
+Tailwind CSS mempermudah pembuatan tampilan responsif karena pengaturan layout dapat dilakukan melalui class utility. Bagian yang paling mudah disusun adalah kartu menggunakan grid, sedangkan bagian yang susunan class-nya cukup panjang adalah bagian hero dan navigasi karena menggabungkan beberapa pengaturan sekaligus.
